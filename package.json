@@ -1,7 +1,7 @@
 {
   "name": "christmas-kaboom",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Christmas Kaboom! Santa's Sack Dash - a catch-the-falling-items mobile game",
   "type": "module",
   "scripts": {
