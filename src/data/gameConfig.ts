@@ -10,6 +10,8 @@ export const GAME_CONFIG = {
   defaultDesktopHeight: 1280,
 
   level: {
+    /** Winning this level reveals the hidden ending. Levels carry on after it. */
+    finalLevel: 100,
     /** Seconds per level. */
     timeLimit: 45,
     /** Goal = round(goalBase + goalPerLevel * (level - 1)). */
@@ -35,6 +37,23 @@ export const GAME_CONFIG = {
     /** Stars: 1 = completed, 2 = score >= goal*star2PerGoal, 3 = score >= goal*star3PerGoal. */
     star2PerGoal: 15,
     star3PerGoal: 21,
+  },
+
+  /** Challenge mode: survive the countdown without catching coal. */
+  challenge: {
+    /** Seconds to survive. */
+    timeLimit: 45,
+    /**
+     * Difficulty at level 1 (`easy`) and the limit that high levels approach (`hard`).
+     * coalShare: fraction of spawns that are losing items (coal, stocking with coal).
+     * Spawn interval (seconds) and fall speed (units/sec) ramp from start to end within each level.
+     */
+    easy: { coalShare: 0.4, startSpawnInterval: 0.95, endSpawnInterval: 0.55, startFallSpeed: 300, endFallSpeed: 420 },
+    hard: { coalShare: 0.58, startSpawnInterval: 0.55, endSpawnInterval: 0.3, startFallSpeed: 440, endFallSpeed: 640 },
+    /** Levels it takes to get about 63% of the way from easy to hard. Higher = gentler curve. */
+    difficultyLevels: 30,
+    /** Catching any of these ends the run. Every other item works as in the regular levels. */
+    losingItems: ['coal', 'stocking_coal'],
   },
 
   sack: {

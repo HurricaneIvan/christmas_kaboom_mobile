@@ -10,6 +10,8 @@ export interface SaveData {
   version: 1;
   /** Highest level the player may start. */
   highestLevel: number;
+  /** Highest challenge level the player may start. */
+  highestChallengeLevel: number;
   /** Best final score in a single level. */
   highScore: number;
   bestScores: Record<number, number>;
@@ -30,6 +32,7 @@ export function defaultSave(): SaveData {
   return {
     version: 1,
     highestLevel: 1,
+    highestChallengeLevel: 1,
     highScore: 0,
     bestScores: {},
     stars: {},
@@ -131,6 +134,12 @@ export class SaveManager {
     }
     this.persist();
     return newHigh;
+  }
+
+  /** Surviving a challenge level unlocks the next one. Doesn't touch regular progress. */
+  recordChallengeWin(level: number): void {
+    this.data.highestChallengeLevel = Math.max(this.data.highestChallengeLevel, level + 1);
+    this.persist();
   }
 
   /** Dev helper. */

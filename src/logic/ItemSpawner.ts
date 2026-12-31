@@ -21,6 +21,8 @@ export interface SpawnerOptions {
   rng?: Rng;
   /** Dev: force this item to appear often regardless of unlocks. */
   forcedItemId?: ItemId | null;
+  /** Replace the default spawnWeight of some items. */
+  weightOverrides?: Partial<Record<ItemId, number>>;
 }
 
 /** Decides what falls, where and when. Pure logic, no rendering. */
@@ -36,6 +38,16 @@ export class ItemSpawner {
     this.timer = 0.4; // first item arrives quickly
   }
 
+  /** Change spawn rate and fall speed for items spawned from now on. */
+  setPace(spawnInterval: number, fallSpeed: number): void {
+    this.opts.spawnInterval = spawnInterval;
+    this.opts.fallSpeed = fallSpeed;
+  }
+
+  private weightOf(def: ItemDef): number {
+    return this.opts.weightOverrides?.[def.id] ?? def.spawnWeight;
+  }
+
   /** Weighted pick among unlocked items, respecting the bomb cap. */
   pickItem(onScreen: readonly FallingItem[]): ItemDef {
     const bombsOnScreen = onScreen.filter((i) => i.id === 'bomb').length;
@@ -44,10 +56,10 @@ export class ItemSpawner {
       if (!(forced === 'bomb' && bombsOnScreen >= GAME_CONFIG.items.maxBombsOnScreen)) return ITEMS_BY_ID[forced];
     }
     const pool = this.defs.filter((d) => !(d.id === 'bomb' && bombsOnScreen >= GAME_CONFIG.items.maxBombsOnScreen));
-    const total = pool.reduce((s, d) => s + d.spawnWeight, 0);
+    const total = pool.reduce((s, d) => s + this.weightOf(d), 0);
     let r = this.rng() * total;
     for (const d of pool) {
-      r -= d.spawnWeight;
+      r -= this.weightOf(d);
       if (r < 0) return d;
     }
     return pool[pool.length - 1];

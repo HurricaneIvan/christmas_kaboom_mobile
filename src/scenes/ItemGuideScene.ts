@@ -29,7 +29,9 @@ export class ItemGuideScene extends Phaser.Scene {
 
     const top = layout.safeTop + 30;
     this.add.text(W / 2, top + 40, 'Item Guide', textStyle(60, '#ffd34d')).setOrigin(0.5);
-    const highest = saveManager.get().highestLevel;
+    // An item counts as met once either mode has unlocked it.
+    const { highestLevel, highestChallengeLevel } = saveManager.get();
+    const highest = Math.max(highestLevel, highestChallengeLevel);
     const unlockedCount = ITEMS_IN_UNLOCK_ORDER.filter((d) => d.unlockLevel <= highest).length;
     this.add.text(W / 2, top + 100, `${unlockedCount} / ${ITEMS_IN_UNLOCK_ORDER.length} discovered · tap an item for details`, textStyle(24, '#cfe3ff')).setOrigin(0.5);
 

@@ -20,21 +20,30 @@ type LevelTuning = typeof GAME_CONFIG.level;
 
 /** The item (if any) that unlocks at exactly this level. */
 export function newItemForLevel(level: number, levelsPerUnlock = LEVELS_PER_UNLOCK): ItemId | null {
-  if (level <= 1) return null;
-  if ((level - 1) % levelsPerUnlock !== 0) return null;
-  const idx = (level - 1) / levelsPerUnlock - 1;
+  if (level < 1 || level % levelsPerUnlock !== 0) return null;
+  const idx = level / levelsPerUnlock - 1;
   return UNLOCK_ORDER[idx] ?? null;
 }
 
 /** All items available at this level, in the order they were unlocked. */
 export function unlockedItemsForLevel(level: number, levelsPerUnlock = LEVELS_PER_UNLOCK): ItemId[] {
-  const count = Math.max(0, Math.floor((level - 1) / levelsPerUnlock));
+  const count = Math.max(0, Math.floor(level / levelsPerUnlock));
   return [...STARTING_ITEMS, ...UNLOCK_ORDER.slice(0, count)];
 }
 
 /** Level at which every item is unlocked. */
 export function allUnlockedLevel(levelsPerUnlock = LEVELS_PER_UNLOCK): number {
-  return 1 + UNLOCK_ORDER.length * levelsPerUnlock;
+  return UNLOCK_ORDER.length * levelsPerUnlock;
+}
+
+/** Winning this level plays the hidden ending. */
+export function isFinalLevel(level: number): boolean {
+  return level === GAME_CONFIG.level.finalLevel;
+}
+
+/** Has the final level been won? (Winning a level raises highestLevel past it.) */
+export function isEndingUnlocked(highestLevel: number): boolean {
+  return highestLevel > GAME_CONFIG.level.finalLevel;
 }
 
 export function goalForLevel(level: number, t: LevelTuning = GAME_CONFIG.level): number {

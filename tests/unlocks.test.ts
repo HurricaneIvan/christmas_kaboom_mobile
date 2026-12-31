@@ -5,20 +5,20 @@ import { allUnlockedLevel, newItemForLevel, unlockedItemsForLevel } from '../src
 describe('unlock schedule', () => {
   it('starts with the five starting items', () => {
     expect(unlockedItemsForLevel(1)).toEqual(['gift_box', 'candy_cane', 'teddy_bear', 'doll', 'coal']);
-    expect(unlockedItemsForLevel(5)).toEqual(STARTING_ITEMS);
+    expect(unlockedItemsForLevel(4)).toEqual(STARTING_ITEMS);
   });
 
   it('unlocks one item every 5 levels in the specified order', () => {
     expect(LEVELS_PER_UNLOCK).toBe(5);
-    expect(newItemForLevel(6)).toBe('ornament');
-    expect(newItemForLevel(11)).toBe('cookie');
-    expect(newItemForLevel(16)).toBe('stocking');
-    expect(newItemForLevel(21)).toBe('clock');
-    expect(newItemForLevel(86)).toBe('bomb');
-    expect(newItemForLevel(91)).toBe('nutcracker');
-    expect(newItemForLevel(101)).toBe('santa');
-    for (const lvl of [1, 2, 5, 7, 10, 12, 100, 102]) expect(newItemForLevel(lvl)).toBeNull();
-    expect(newItemForLevel(106)).toBeNull(); // nothing left to unlock
+    expect(newItemForLevel(5)).toBe('ornament');
+    expect(newItemForLevel(10)).toBe('cookie');
+    expect(newItemForLevel(15)).toBe('stocking');
+    expect(newItemForLevel(20)).toBe('clock');
+    expect(newItemForLevel(85)).toBe('bomb');
+    expect(newItemForLevel(90)).toBe('nutcracker');
+    expect(newItemForLevel(100)).toBe('santa');
+    for (const lvl of [0, 1, 2, 4, 6, 9, 11, 99, 101]) expect(newItemForLevel(lvl)).toBeNull();
+    expect(newItemForLevel(105)).toBeNull(); // nothing left to unlock
   });
 
   it('has the full order from the design', () => {
@@ -30,17 +30,17 @@ describe('unlock schedule', () => {
   });
 
   it('accumulates unlocked items', () => {
-    expect(unlockedItemsForLevel(6)).toContain('ornament');
-    expect(unlockedItemsForLevel(10)).toHaveLength(6);
-    expect(unlockedItemsForLevel(11)).toHaveLength(7);
+    expect(unlockedItemsForLevel(5)).toContain('ornament');
+    expect(unlockedItemsForLevel(9)).toHaveLength(6);
+    expect(unlockedItemsForLevel(10)).toHaveLength(7);
     expect(unlockedItemsForLevel(allUnlockedLevel())).toHaveLength(25);
-    expect(allUnlockedLevel()).toBe(101);
+    expect(allUnlockedLevel()).toBe(100);
   });
 
   it('respects a different levels-per-unlock constant', () => {
-    expect(newItemForLevel(4, 3)).toBe('ornament');
-    expect(newItemForLevel(7, 3)).toBe('cookie');
-    expect(computeUnlockLevel('cookie', 3)).toBe(7);
+    expect(newItemForLevel(3, 3)).toBe('ornament');
+    expect(newItemForLevel(6, 3)).toBe('cookie');
+    expect(computeUnlockLevel('cookie', 3)).toBe(6);
   });
 
   it('item unlockLevel fields agree with the schedule', () => {

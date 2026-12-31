@@ -23,10 +23,22 @@ npm run build      # type-check + production build into dist/
 | Phone | Drag anywhere (the sack follows your finger) | Pause button (top right) |
 | Desktop | Mouse, ← / →, or A / D | Pause button, `Esc` or `P` |
 
+### Game modes
+* **Play** – the regular levels: catch enough gifts before time runs out.
+* **Challenge** – survival: last the whole countdown without catching coal. One piece ends the run
+  (loose or in a stocking). No score, goal or stars. It has its own levels, saved separately: surviving
+  one unlocks the next, a new item joins every `LEVELS_PER_UNLOCK` levels (same order as Play), and
+  each level has more coal falling faster. Items keep their normal effects: the Clock adds time, a
+  frozen or blown-up sack can't catch coal until it recovers.
+
+* **Hidden ending** – winning regular level 100 (`finalLevel` in `gameConfig.ts`) reveals a secret story
+  clip, which then gets its own replay button next to Story. To preview it in dev: DEV: Levels → level
+  100 → Play level → press **W**.
+
 ### Dev-only cheats (only in `npm run dev`, stripped from production builds)
-* **Menu → "DEV: Level Select"**: jump to any level, optionally force a *test item* to spawn 50% of the
+* **Menu → "DEV: Levels" (top left)**: jump to any level (regular or Challenge), optionally force a *test item* to spawn 50% of the
   time (any item, even before it unlocks), "Unlock all", and "Show intro card + play".
-* In-game keys: **W** = complete the level instantly, **F** = catch the forced test item.
+* In-game keys: **W** = complete the level (or challenge) instantly, **F** = catch the forced test item.
 * `window.game` is exposed in the browser console.
 
 ---
@@ -42,13 +54,14 @@ src/
     GameSession.ts    ← one level's simulation: timer, score, goal, sack, catching, all item effects
     EffectsManager.ts ← timed effects, refresh-not-stack, sack clamp, speed/points multipliers
     ItemSpawner.ts    ← weighted random spawns, bomb cap
+    ChallengeMode.ts  ← Challenge (survival) levels: difficulty curve, coal share, losing items
     LevelManager.ts   ← goals, difficulty curve, unlock schedule, stars
   systems/
     SaveManager.ts    ← localStorage save (progress, high score, stars, settings)
     AudioManager.ts   ← sound effects + looping music, respects settings
     haptics.ts        ← Capacitor Haptics wrapper (falls back to navigator.vibrate on web)
     layout.ts         ← game size from device aspect ratio + safe-area insets
-  scenes/             ← Boot, Preload (splash/title), Story, Menu, ItemGuide, LevelIntro,
+  scenes/             ← Boot, Preload (splash/title), Story, Ending, Menu, ItemGuide, LevelIntro,
                         Game, Pause, Results, Settings, DevMenu (dev only)
   ui/                 ← buttons/panels, item card, procedural background + particle textures
   assets/sprites/     ← one SVG per item, named by item id (+ sack.svg)
@@ -72,6 +85,7 @@ Each entry has:
 |---|---|
 | `id` | Unique id; also the sprite filename (`src/assets/sprites/<id>.svg`) |
 | `name`, `introText`, `shortText` | Shown on the NEW ITEM card, Item Guide and HUD |
+| `challengeText` | Optional NEW ITEM card text for Challenge mode (no mention of points) |
 | `type` | `good`, `powerup` or `negative` (green vs red border) |
 | `points` | Points on catch (negative = lose points). Good-item points get multipliers |
 | `effect` | `none`, `slow`, `addTime`, `speedUp`, `star`, `sprinkle`, `chainMail`, `guard`, `shrink`, `reverse`, `freeze`, `bomb` |
@@ -83,9 +97,12 @@ Each entry has:
 | `speedFactor` | Multiplies fall speed for this item |
 | `unlockLevel` | Derived automatically from `STARTING_ITEMS`, `UNLOCK_ORDER` and `LEVELS_PER_UNLOCK` |
 
-* **Change how often items unlock:** edit `LEVELS_PER_UNLOCK` (default 5 → new items at levels 6, 11, 16…).
+* **Change how often items unlock:** edit `LEVELS_PER_UNLOCK` (default 5 → new items at levels 5, 10, 15…).
 * **Change the unlock order:** reorder `UNLOCK_ORDER`.
+* **Version number** on the menu: `version` in `package.json` (restart `npm run dev` after changing it).
 * **Difficulty curve, timer, goals, stars, sack size, catch tolerance:** `src/data/gameConfig.ts`.
+
+* **Challenge mode** (time, `easy` → `hard` difficulty curve, which items end the run): `challenge` in `gameConfig.ts`.
 
 ### Rules worth knowing
 * Score never drops below 0. Bombs reset the *level* score to 0 but keep goal progress.

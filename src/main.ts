@@ -3,6 +3,7 @@ import { computeLayout, layout } from './systems/layout';
 import { BootScene } from './scenes/BootScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { StoryScene } from './scenes/StoryScene';
+import { EndingScene } from './scenes/EndingScene';
 import { MenuScene } from './scenes/MenuScene';
 import { ItemGuideScene } from './scenes/ItemGuideScene';
 import { LevelIntroScene } from './scenes/LevelIntroScene';
@@ -15,7 +16,7 @@ import { DevMenuScene } from './scenes/DevMenuScene';
 computeLayout();
 
 const scenes: Phaser.Types.Scenes.SceneType[] = [
-  BootScene, PreloadScene, StoryScene, MenuScene, ItemGuideScene, LevelIntroScene,
+  BootScene, PreloadScene, StoryScene, EndingScene, MenuScene, ItemGuideScene, LevelIntroScene,
   GameScene, PauseScene, ResultsScene, SettingsScene,
 ];
 if (import.meta.env.DEV) scenes.push(DevMenuScene);

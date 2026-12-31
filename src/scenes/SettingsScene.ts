@@ -3,6 +3,9 @@ import { audio } from '../systems/AudioManager';
 import { haptics } from '../systems/haptics';
 import { saveManager, type Settings } from '../systems/SaveManager';
 import { addBackground } from '../ui/art';
+import {
+  addButtonIcon, drawBackIcon, drawMusicIcon, drawResetIcon, drawSpeakerIcon, drawVibrationIcon, makeIcon, type IconDrawer,
+} from '../ui/icons';
 import { makeButton, makeDim, makePanel } from '../ui/widgets';
 import { COLORS, textStyle } from '../ui/theme';
 
@@ -25,18 +28,23 @@ export class SettingsScene extends Phaser.Scene {
     makePanel(this, W / 2, H / 2, W - 100, 760);
     this.add.text(W / 2, H / 2 - 300, 'Settings', textStyle(72, '#ffd34d')).setOrigin(0.5);
 
-    const rows: [keyof Settings, string][] = [['music', 'Music'], ['sfx', 'Sound effects'], ['vibration', 'Vibration']];
-    rows.forEach(([key, label], i) => this.makeToggle(W / 2, H / 2 - 170 + i * 120, key, label));
+    const rows: [keyof Settings, string, IconDrawer][] = [
+      ['music', 'Music', drawMusicIcon], ['sfx', 'Sound effects', drawSpeakerIcon], ['vibration', 'Vibration', drawVibrationIcon],
+    ];
+    rows.forEach(([key, label, icon], i) => this.makeToggle(W / 2, H / 2 - 170 + i * 120, key, label, icon));
 
     if (this.from === 'Menu') {
-      makeButton(this, W / 2, H / 2 + 200, 'Reset progress', () => this.confirmReset(), { width: 420, height: 84, fontSize: 34, color: 0x8c1230 });
+      const reset = makeButton(this, W / 2, H / 2 + 200, 'Reset progress', () => this.confirmReset(), { width: 420, height: 84, fontSize: 34, color: 0x8c1230 });
+      addButtonIcon(this, reset, drawResetIcon);
     }
-    makeButton(this, W / 2, H / 2 + 310, 'Back', () => this.back(), { width: 300, height: 88, color: COLORS.green });
+    const back = makeButton(this, W / 2, H / 2 + 310, 'Back', () => this.back(), { width: 300, height: 88, color: COLORS.green });
+    addButtonIcon(this, back, drawBackIcon);
     this.input.keyboard?.on('keydown-ESC', () => this.back());
   }
 
-  private makeToggle(x: number, y: number, key: keyof Settings, label: string): void {
-    this.add.text(x - 250, y, label, textStyle(40, '#ffffff', { align: 'left' })).setOrigin(0, 0.5);
+  private makeToggle(x: number, y: number, key: keyof Settings, label: string, icon: IconDrawer): void {
+    makeIcon(this, x - 232, y, icon, COLORS.gold);
+    this.add.text(x - 188, y, label, textStyle(40, '#ffffff', { align: 'left' })).setOrigin(0, 0.5);
     const g = this.add.graphics();
     const knob = this.add.circle(0, y, 26, 0xffffff);
     const draw = () => {

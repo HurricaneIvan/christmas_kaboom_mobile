@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from '../data/gameConfig';
 import { ITEMS_BY_ID, type ItemDef, type ItemId } from '../data/items';
+import { challengeDifficulty, challengePace, challengeWeights, getChallengeSettings, isLosingItem, type ChallengeDifficulty, type GameMode } from './ChallengeMode';
 import { EffectsManager, type EffectKey } from './EffectsManager';
 import { ItemSpawner, type FallingItem, type Rng } from './ItemSpawner';
 import { getLevelSettings, type LevelSettings } from './LevelManager';
@@ -32,6 +33,7 @@ export type SessionStatus = 'playing' | 'won' | 'lost';
 
 export interface SessionOptions {
   level: number;
+  mode?: GameMode;
   width?: number;
   height?: number;
   /** Bottom safe-area inset in game units. */
@@ -52,7 +54,9 @@ export interface SackState {
 }
 
 export class GameSession {
+  readonly mode: GameMode;
   readonly settings: LevelSettings;
+  private readonly challenge: ChallengeDifficulty | null;
   readonly width: number;
   readonly height: number;
   readonly effects = new EffectsManager();
@@ -77,7 +81,10 @@ export class GameSession {
     this.width = opts.width ?? GAME_CONFIG.width;
     this.height = opts.height ?? GAME_CONFIG.defaultDesktopHeight;
     this.rng = opts.rng ?? Math.random;
-    this.settings = { ...getLevelSettings(opts.level), ...opts.settings };
+    this.mode = opts.mode ?? 'levels';
+    this.challenge = this.isChallenge ? challengeDifficulty(opts.level) : null;
+    const base = this.isChallenge ? getChallengeSettings(opts.level) : getLevelSettings(opts.level);
+    this.settings = { ...base, ...opts.settings };
     this.timeLeft = this.settings.timeLimit;
     const y = this.height - (opts.safeBottom ?? 0) - GAME_CONFIG.sack.bottomOffset;
     this.sack = { x: this.width / 2, targetX: this.width / 2, y, alive: true, respawnTimer: 0 };
@@ -88,7 +95,12 @@ export class GameSession {
       width: this.width,
       rng: this.rng,
       forcedItemId: opts.forcedItemId,
+      weightOverrides: this.challenge ? challengeWeights(this.settings.unlockedItems, this.challenge.coalShare) : undefined,
     });
+  }
+
+  get isChallenge(): boolean {
+    return this.mode === 'challenge';
   }
 
   get goal(): number {
@@ -142,8 +154,9 @@ export class GameSession {
 
   // ---------------------------------------------------------------- scoring
 
-  /** Adds (or removes) points; the score never goes below 0. Returns the applied delta. */
+  /** Adds (or removes) points; the score never goes below 0. Returns the applied delta. Challenge mode has no score. */
   addScore(delta: number): number {
+    if (this.isChallenge) return 0;
     const before = this.score;
     this.score = Math.max(0, this.score + delta);
     return this.score - before;
@@ -157,6 +170,10 @@ export class GameSession {
 
   private popup(text: string, kind: PopupKind, x = this.sack.x, y = this.sack.y - 30): void {
     this.events.push({ type: 'popup', x, y, text, kind });
+  }
+
+  private pointsPopup(text: string, kind: PopupKind, x?: number, y?: number): void {
+    if (!this.isChallenge) this.popup(text, kind, x, y);
   }
 
   // ---------------------------------------------------------------- main loop
@@ -180,6 +197,10 @@ export class GameSession {
 
     this.updateSack(dt);
 
+    if (this.challenge) {
+      const pace = challengePace(this.challenge, this.elapsed / this.settings.timeLimit);
+      this.spawner.setPace(pace.spawnInterval, pace.fallSpeed);
+    }
     const spawned = this.spawningEnabled ? this.spawner.update(dt, this.items) : null;
     if (spawned) {
       this.items.push(spawned);
@@ -195,13 +216,19 @@ export class GameSession {
       item.y += item.speed * speedMul * dt;
       if (this.canCatch(item)) {
         this.collect(item);
+        if (this.hasEnded) return; // coal in challenge mode
       } else if (item.y > removeY) {
         this.removeItem(item);
         this.events.push({ type: 'missed', item });
       }
     }
 
-    if (this.caught >= this.goal) {
+    if (this.isChallenge) {
+      if (this.timeLeft <= 0) {
+        this.status = 'won';
+        this.events.push({ type: 'won', timeBonus: 0 });
+      }
+    } else if (this.caught >= this.goal) {
       this.status = 'won';
       this.timeBonus = Math.ceil(this.timeLeft) * GAME_CONFIG.level.timeBonusPerSecond;
       this.events.push({ type: 'won', timeBonus: this.timeBonus });
@@ -209,6 +236,10 @@ export class GameSession {
       this.status = 'lost';
       this.events.push({ type: 'lost' });
     }
+  }
+
+  private get hasEnded(): boolean {
+    return this.status !== 'playing';
   }
 
   private updateSack(dt: number): void {
@@ -244,16 +275,21 @@ export class GameSession {
   collect(item: FallingItem): void {
     this.removeItem(item);
     const def = ITEMS_BY_ID[item.id];
+    if (this.isChallenge && isLosingItem(item.id)) {
+      this.status = 'lost';
+      this.events.push({ type: 'catch', item, def, points: 0 }, { type: 'lost' });
+      return;
+    }
     let points = 0;
 
     if (def.type === 'good') {
       points = Math.round(def.points * this.effects.pointsMultiplier());
       this.addScore(points);
-      this.popup(`+${points}`, 'good', item.x, this.sack.y - 30);
+      this.pointsPopup(`+${points}`, 'good', item.x, this.sack.y - 30);
     } else if (def.points !== 0) {
       points = def.points;
       this.addScore(points);
-      this.popup(points > 0 ? `+${points}` : `${points}`, points > 0 ? 'bonus' : 'bad', item.x, this.sack.y - 30);
+      this.pointsPopup(points > 0 ? `+${points}` : `${points}`, points > 0 ? 'bonus' : 'bad', item.x, this.sack.y - 30);
     }
     if (this.countsTowardGoal(def)) this.caught++;
     this.events.push({ type: 'catch', item, def, points });
@@ -268,7 +304,7 @@ export class GameSession {
         const pts = Math.round(def.points * this.effects.pointsMultiplier());
         this.addScore(pts);
         this.caught++;
-        this.popup(`+${pts}`, 'good', p.x, p.y);
+        this.pointsPopup(`+${pts}`, 'good', p.x, p.y);
       }
       this.events.push({ type: 'chainPull', def, pulled });
     }
@@ -296,7 +332,7 @@ export class GameSession {
       case 'star':
         if (this.rng() < 0.5) {
           this.addScore(def.bonusPoints);
-          this.popup(`+${def.bonusPoints}`, 'bonus');
+          this.pointsPopup(`+${def.bonusPoints}`, 'bonus');
           this.events.push({ type: 'starBonus', points: def.bonusPoints });
         } else {
           this.effects.apply('grow', def.effectDuration, def.effectAmount);
@@ -334,7 +370,7 @@ export class GameSession {
       this.effects.remove('guard');
       this.events.push({ type: 'effectEnd', key: 'guard' });
       this.addScore(bonus);
-      this.popup(`+${bonus}`, 'bonus');
+      this.pointsPopup(`+${bonus}`, 'bonus');
       this.events.push({ type: 'bombBlocked', x: this.sack.x, y: this.sack.y, bonus });
       return;
     }

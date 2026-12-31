@@ -40,7 +40,8 @@ export class DevMenuScene extends Phaser.Scene {
     makeButton(this, W / 2 - 220, H / 2 + 20, '<', () => this.setItem(this.itemIdx - 1), { width: 100, height: 90, color: 0x3a7bf0 });
     makeButton(this, W / 2 + 220, H / 2 + 20, '>', () => this.setItem(this.itemIdx + 1), { width: 100, height: 90, color: 0x3a7bf0 });
 
-    makeButton(this, W / 2, H / 2 + 220, 'Play this level', () => this.play(false), { width: 440, color: COLORS.green });
+    makeButton(this, W / 2 - 150, H / 2 + 220, 'Play level', () => this.play(false), { width: 280, fontSize: 34, color: COLORS.green });
+    makeButton(this, W / 2 + 150, H / 2 + 220, 'Challenge', () => this.scene.start('LevelIntro', { level: this.level, mode: 'challenge', forcedItemId: this.forced }), { width: 280, fontSize: 34, color: 0xc9621a });
     makeButton(this, W / 2, H / 2 + 330, 'Show intro card + play', () => this.play(true), { width: 440, height: 80, fontSize: 30 });
     makeButton(this, W / 2 - 120, H / 2 + 430, 'Unlock all', () => { saveManager.unlockUpTo(200); this.refresh(); }, { width: 220, height: 72, fontSize: 28, color: 0x555a70 });
     makeButton(this, W / 2 + 120, H / 2 + 430, 'Back', () => this.scene.start('Menu'), { width: 220, height: 72, fontSize: 28, color: 0x555a70 });

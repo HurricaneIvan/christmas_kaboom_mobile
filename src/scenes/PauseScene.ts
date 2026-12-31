@@ -1,20 +1,19 @@
 import Phaser from 'phaser';
-import type { ItemId } from '../data/items';
 import { makeButton, makeDim, makePanel } from '../ui/widgets';
 import { COLORS, textStyle } from '../ui/theme';
+import type { GameSceneData } from './GameScene';
 
 /** Overlay launched on top of the paused Game scene. */
 export class PauseScene extends Phaser.Scene {
-  private level = 1;
-  private forcedItemId: ItemId | null = null;
+  /** The paused game's start data, reused by Restart. */
+  private gameData: GameSceneData = { level: 1 };
 
   constructor() {
     super('Pause');
   }
 
-  init(data: { level: number; forcedItemId?: ItemId | null }): void {
-    this.level = data.level ?? 1;
-    this.forcedItemId = data.forcedItemId ?? null;
+  init(data: GameSceneData): void {
+    this.gameData = { ...data };
   }
 
   create(): void {
@@ -26,7 +25,7 @@ export class PauseScene extends Phaser.Scene {
     makeButton(this, W / 2, H / 2 - 110, 'Resume', () => this.resume(), { color: COLORS.green });
     makeButton(this, W / 2, H / 2 + 10, 'Restart', () => {
       this.scene.stop();
-      this.scene.get('Game').scene.restart({ level: this.level, forcedItemId: this.forcedItemId });
+      this.scene.get('Game').scene.restart(this.gameData);
     });
     makeButton(this, W / 2, H / 2 + 130, 'Settings', () => {
       this.scene.launch('Settings', { from: 'Pause' });

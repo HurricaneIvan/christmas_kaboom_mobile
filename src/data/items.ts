@@ -54,11 +54,13 @@ export interface ItemDef {
   unlockLevel: number;
   /** Shown on the NEW ITEM card. */
   introText: string;
+  /** NEW ITEM card text in challenge mode, where there are no points. Defaults to a generic line for gifts, else introText. */
+  challengeText?: string;
   /** Short one-liner for the HUD / item guide. */
   shortText: string;
 }
 
-/** Every LEVELS_PER_UNLOCK levels one new item unlocks (6, 11, 16, ... with the default of 5). */
+/** Every LEVELS_PER_UNLOCK levels one new item unlocks (5, 10, 15, ... with the default of 5). */
 export const LEVELS_PER_UNLOCK = 5;
 
 /** Items available from level 1. */
@@ -105,31 +107,42 @@ const RAW_ITEMS: RawItem[] = [
   { id: 'cookie', name: 'Cookie', type: 'powerup', points: 0, effect: 'slow', effectDuration: 8, effectAmount: 0.4, spawnWeight: 3,
     shortText: 'Slows items 40% for 8s', introText: 'Fresh-baked! Everything falls 40% slower for 8 seconds.' },
   { id: 'clock', name: 'Clock', type: 'powerup', points: 0, effect: 'addTime', effectAmount: 5, spawnWeight: 3,
-    shortText: '+5 seconds', introText: 'Extra time! Adds 5 seconds to the clock.' },
+    shortText: '+5 seconds', introText: 'Extra time! Adds 5 seconds to the clock.',
+    challengeText: "Extra time! You have to survive 5 more seconds." },
   { id: 'reindeer', name: 'Reindeer', type: 'powerup', points: 0, effect: 'speedUp', effectDuration: 6, effectAmount: 0.5, pointsMultiplier: 1.5, spawnWeight: 2.5,
-    shortText: 'Faster items, 1.5x points (6s)', introText: 'Risky! Items fall 50% faster for 6 seconds — but every gift is worth 1.5x.' },
+    shortText: 'Faster items, 1.5x points (6s)', introText: 'Risky! Items fall 50% faster for 6 seconds — but every gift is worth 1.5x.',
+    challengeText: "Watch out! Everything falls 50% faster for 6 seconds." },
   { id: 'snowflake', name: 'Snowflake', type: 'powerup', points: 50, spawnWeight: 2.5,
-    shortText: '+50 bonus', introText: 'A perfect snowflake. Instant +50 bonus points!' },
+    shortText: '+50 bonus', introText: 'A perfect snowflake. Instant +50 bonus points!',
+    challengeText: "A perfect snowflake. Harmless and pretty!" },
   { id: 'star', name: 'Star', type: 'powerup', points: 0, effect: 'star', effectDuration: 10, effectAmount: 0.4, bonusPoints: 75, spawnWeight: 2,
-    shortText: '+75 OR bigger sack (10s)', introText: 'Lucky star! 50/50 chance of +75 points or a 40% wider sack for 10 seconds.' },
+    shortText: '+75 OR bigger sack (10s)', introText: 'Lucky star! 50/50 chance of +75 points or a 40% wider sack for 10 seconds.',
+    challengeText: "Lucky star! Half the time it makes your sack 40% wider for 10 seconds — and easier for coal to hit." },
   { id: 'donut', name: 'Donut', type: 'powerup', points: 0, effect: 'sprinkle', effectDuration: 8, pointsMultiplier: 2, spawnWeight: 2,
-    shortText: 'Sprinkle Mode: 2x (8s)', introText: 'SPRINKLE MODE! For 8 seconds everything turns rainbow and every good item is worth double.' },
+    shortText: 'Sprinkle Mode: 2x (8s)', introText: 'SPRINKLE MODE! For 8 seconds everything turns rainbow and every good item is worth double.',
+    challengeText: "SPRINKLE MODE! For 8 seconds everything turns rainbow. Don't lose sight of the coal!" },
   { id: 'letter', name: 'Letter', type: 'powerup', points: 0, effect: 'chainMail', effectDuration: 5, spawnWeight: 2,
     shortText: 'Chain mail: grab all of a kind', introText: 'Chain mail! For 5 seconds, the next good item you catch pulls in EVERY item of the same kind on screen.' },
   { id: 'nutcracker', name: 'Nutcracker', type: 'powerup', points: 0, effect: 'guard', effectDuration: 15, bonusPoints: 25, spawnWeight: 0.9,
-    shortText: 'Guards vs 1 bomb (15s)', introText: 'A toy soldier stands guard for 15 seconds. If a bomb lands in your sack he smashes it for +25! (Bombs only.)' },
+    shortText: 'Guards vs 1 bomb (15s)', introText: 'A toy soldier stands guard for 15 seconds. If a bomb lands in your sack he smashes it for +25! (Bombs only.)',
+    challengeText: "A toy soldier stands guard for 15 seconds. If a bomb lands in your sack he smashes it! (Bombs only, not coal.)" },
 
   // ---------------- Negatives ----------------
   { id: 'coal', name: 'Coal', type: 'negative', points: -15, effect: 'shrink', effectDuration: 8, effectAmount: 0.25, spawnWeight: 4,
-    shortText: '-15, sack shrinks (8s)', introText: 'Naughty coal! -15 points and your sack shrinks 25% for 8 seconds.' },
+    shortText: '-15, sack shrinks (8s)', introText: 'Naughty coal! -15 points and your sack shrinks 25% for 8 seconds.',
+    challengeText: "Naughty coal! Catch one piece and it's game over." },
   { id: 'stocking_coal', name: 'Stocking with Coal', type: 'negative', points: -25, effect: 'shrink', effectDuration: 10, effectAmount: 0.35, spawnWeight: 2.5,
-    shortText: '-25, sack shrinks more (10s)', introText: 'A stocking full of coal! -25 points and your sack shrinks 35% for 10 seconds.' },
+    shortText: '-25, sack shrinks more (10s)', introText: 'A stocking full of coal! -25 points and your sack shrinks 35% for 10 seconds.',
+    challengeText: "It looks like a present, but it's full of coal. Catch it and it's game over!" },
   { id: 'naughty_list', name: 'Naughty List', type: 'negative', points: -30, effect: 'reverse', effectDuration: 5, spawnWeight: 2.5,
-    shortText: '-30, reversed controls (5s)', introText: 'Uh oh, you\'re on the list! -30 points and left/right are swapped for 5 seconds.' },
+    shortText: '-30, reversed controls (5s)', introText: 'Uh oh, you\'re on the list! -30 points and left/right are swapped for 5 seconds.',
+    challengeText: "Uh oh, you're on the list! Left and right are swapped for 5 seconds." },
   { id: 'ice_block', name: 'Ice Block', type: 'negative', points: 0, effect: 'freeze', effectDuration: 10, spawnWeight: 1.8,
-    shortText: 'Freezes sack (10s)', introText: 'Brrr! Your sack freezes solid for 10 seconds: no moving and no catching.' },
+    shortText: 'Freezes sack (10s)', introText: 'Brrr! Your sack freezes solid for 10 seconds: no moving and no catching.',
+    challengeText: "Brrr! Your sack freezes for 10 seconds. You can't move, but coal passes right through until it thaws." },
   { id: 'bomb', name: 'Bomb', type: 'negative', points: 0, effect: 'bomb', effectDuration: 2, spawnWeight: 0.6,
-    shortText: 'KABOOM! Level score to 0', introText: 'KABOOM! Your level score resets to 0 and the sack is gone for 2 seconds. Look for the red glow and sparking fuse!' },
+    shortText: 'KABOOM! Level score to 0', introText: 'KABOOM! Your level score resets to 0 and the sack is gone for 2 seconds. Look for the red glow and sparking fuse!',
+    challengeText: "KABOOM! The sack is gone for 2 seconds and active effects are cleared. Look for the red glow and sparking fuse!" },
 ];
 
 /** Level at which `id` unlocks, derived from the constants above. */
@@ -137,7 +150,7 @@ export function computeUnlockLevel(id: ItemId, levelsPerUnlock = LEVELS_PER_UNLO
   if (STARTING_ITEMS.includes(id)) return 1;
   const idx = UNLOCK_ORDER.indexOf(id);
   if (idx < 0) return Number.POSITIVE_INFINITY;
-  return 1 + (idx + 1) * levelsPerUnlock;
+  return (idx + 1) * levelsPerUnlock;
 }
 
 export const ITEMS: ItemDef[] = RAW_ITEMS.map((r) => ({

@@ -62,6 +62,20 @@ export function makeIconButton(scene: Phaser.Scene, x: number, y: number, draw: 
   return c;
 }
 
+/** Cog wheel (settings) icon for makeIconButton. */
+export function drawCog(g: Phaser.GameObjects.Graphics): void {
+  const teeth = 8;
+  g.fillStyle(0xffffff, 1);
+  for (let i = 0; i < teeth; i++) {
+    const a = (i / teeth) * Math.PI * 2;
+    // One tapered tooth: wide at the wheel, narrower at the tip.
+    const at = (r: number, da: number) => new Phaser.Math.Vector2(Math.cos(a + da) * r, Math.sin(a + da) * r);
+    g.fillPoints([at(14, -0.4), at(24, -0.17), at(24, 0.17), at(14, 0.4)], true);
+  }
+  g.fillCircle(0, 0, 18);
+  g.fillStyle(COLORS.red, 1).fillCircle(0, 0, 8);
+}
+
 /** Rounded panel with gold border. */
 export function makePanel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, border = COLORS.gold, fill = COLORS.panel) {
   const g = scene.add.graphics({ x, y });

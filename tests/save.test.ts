@@ -25,6 +25,21 @@ describe('save manager', () => {
     expect(new SaveManager(store).settings.music).toBe(false);
   });
 
+  it('tracks challenge levels separately and upgrades older saves', () => {
+    const store = new Mem();
+    store.setItem('christmas-kaboom-save-v1', JSON.stringify({ version: 1, highestLevel: 7, highScore: 335 }));
+    const a = new SaveManager(store);
+    expect(a.get().highestChallengeLevel).toBe(1);
+    a.recordChallengeWin(1);
+    a.recordChallengeWin(1);
+    const b = new SaveManager(store);
+    expect(b.get().highestChallengeLevel).toBe(2);
+    expect(b.get().highestLevel).toBe(7);
+    expect(b.get().highScore).toBe(335);
+    b.resetProgress();
+    expect(b.get().highestChallengeLevel).toBe(1);
+  });
+
   it('survives corrupt data', () => {
     const store = new Mem();
     store.setItem('christmas-kaboom-save-v1', '{nope');

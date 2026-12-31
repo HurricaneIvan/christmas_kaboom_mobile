@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_CONFIG } from '../data/gameConfig';
 import type { ItemDef, ItemId } from '../data/items';
+import type { GameMode } from '../logic/ChallengeMode';
 import type { EffectKey } from '../logic/EffectsManager';
 import { GameSession, type SessionEvent } from '../logic/GameSession';
 import type { FallingItem } from '../logic/ItemSpawner';
@@ -15,6 +16,7 @@ import { makeIconButton } from '../ui/widgets';
 
 export interface GameSceneData {
   level: number;
+  mode?: GameMode;
   forcedItemId?: ItemId | null;
 }
 
@@ -29,6 +31,9 @@ const EFFECT_BANNERS: Record<EffectKey, string> = {
   reversed: 'Controls reversed!', frozen: 'FROZEN!', sprinkle: 'SPRINKLE MODE! 2x', chainMail: 'Chain mail ready!',
   guard: 'Nutcracker on guard!',
 };
+
+/** Challenge mode has no score, so these leave out the points multiplier. */
+const CHALLENGE_BANNERS: Partial<Record<EffectKey, string>> = { speedUp: 'Reindeer rush!', sprinkle: 'SPRINKLE MODE!' };
 
 const POPUP_COLORS = { good: '#ffe680', bad: '#ff6070', bonus: '#7dffb0' } as const;
 
@@ -76,7 +81,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data: GameSceneData): void {
-    this.params = { level: data?.level ?? 1, forcedItemId: data?.forcedItemId ?? null };
+    this.params = { level: data?.level ?? 1, mode: data?.mode ?? 'levels', forcedItemId: data?.forcedItemId ?? null };
     this.sprites = new Map();
     this.bombFx = new Map();
     this.hudEffects = new Map();
@@ -89,7 +94,7 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     const { width: W, height: H } = this.scale;
     this.session = new GameSession({
-      level: this.params.level, width: W, height: H, safeBottom: layout.safeBottom, forcedItemId: this.params.forcedItemId,
+      level: this.params.level, mode: this.params.mode, width: W, height: H, safeBottom: layout.safeBottom, forcedItemId: this.params.forcedItemId,
     });
     addBackground(this);
     this.cameras.main.fadeIn(200);
@@ -105,7 +110,7 @@ export class GameScene extends Phaser.Scene {
     this.game.events.on(Phaser.Core.Events.HIDDEN, onHidden);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.HIDDEN, onHidden));
 
-    this.showBanner(`Level ${this.params.level}: catch ${this.session.goal}!`, '#ffffff');
+    this.showBanner(this.session.isChallenge ? `Challenge ${this.params.level}: dodge the coal!` : `Level ${this.params.level}: catch ${this.session.goal}!`, '#ffffff');
   }
 
   // ------------------------------------------------------------------ setup
@@ -141,8 +146,11 @@ export class GameScene extends Phaser.Scene {
     const bar = this.add.graphics().setDepth(60);
     bar.fillStyle(0x050818, 0.55).fillRoundedRect(14, top, W - 28, 150, 26);
 
-    this.add.text(36, top + 14, `LEVEL ${this.params.level}`, textStyle(26, '#ffd34d', { align: 'left' })).setDepth(61);
-    this.scoreText = this.add.text(36, top + 44, '0', textStyle(52, '#ffffff', { align: 'left' })).setDepth(61);
+    const challenge = this.session.isChallenge;
+    this.add.text(36, top + 14, challenge ? 'CHALLENGE' : `LEVEL ${this.params.level}`, textStyle(26, '#ffd34d', { align: 'left' })).setDepth(61);
+    // Challenge mode has no score, so the level takes its place.
+    if (challenge) this.add.text(36, top + 48, `Level ${this.params.level}`, textStyle(40, '#ffffff', { align: 'left' })).setDepth(61);
+    this.scoreText = this.add.text(36, top + 44, '0', textStyle(52, '#ffffff', { align: 'left' })).setDepth(61).setVisible(!challenge);
 
     this.timerText = this.add.text(W / 2, top + 50, '', textStyle(56, '#ffffff')).setOrigin(0.5).setDepth(61);
 
@@ -150,7 +158,7 @@ export class GameScene extends Phaser.Scene {
       g.fillStyle(0xffffff, 1).fillRoundedRect(-14, -16, 10, 32, 3).fillRoundedRect(4, -16, 10, 32, 3);
     }, () => this.pauseGame(), 38).setDepth(62);
 
-    this.add.image(50, top + 118, 'gift_box').setDisplaySize(40, 40).setDepth(61);
+    this.add.image(50, top + 118, challenge ? 'coal' : 'gift_box').setDisplaySize(40, 40).setDepth(61);
     this.goalBar = this.add.graphics().setDepth(61);
     this.goalText = this.add.text(W / 2 + 20, top + 118, '', textStyle(26, '#ffffff')).setOrigin(0.5).setDepth(62);
   }
@@ -176,7 +184,10 @@ export class GameScene extends Phaser.Scene {
 
     if (import.meta.env.DEV) {
       // Dev shortcuts: W = win instantly, F = catch the forced/test item.
-      kb.on('keydown-W', () => { this.session.caught = this.session.goal; });
+      kb.on('keydown-W', () => {
+        if (this.session.isChallenge) this.session.timeLeft = 0;
+        else this.session.caught = this.session.goal;
+      });
       kb.on('keydown-F', () => { if (this.params.forcedItemId) this.session.forceCatch(this.params.forcedItemId); });
     }
   }
@@ -205,7 +216,7 @@ export class GameScene extends Phaser.Scene {
       case 'effectStart': return this.onEffectStart(e.key);
       case 'effectEnd': return this.onEffectEnd(e.key);
       case 'chainPull': return this.onChainPull(e.pulled);
-      case 'starBonus': this.fx.sparkle.explode(30, this.session.sack.x, this.session.sack.y); return this.showBanner('Lucky star! +' + e.points, '#ffd34d');
+      case 'starBonus': this.fx.sparkle.explode(30, this.session.sack.x, this.session.sack.y); return this.showBanner(this.session.isChallenge ? 'Lucky star!' : 'Lucky star! +' + e.points, '#ffd34d');
       case 'timeAdded':
         this.tweens.add({ targets: this.timerText, scale: 1.4, duration: 150, yoyo: true });
         this.timerText.setColor('#7dffb0');
@@ -314,7 +325,8 @@ export class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------ effects
 
   private onEffectStart(key: EffectKey): void {
-    this.showBanner(EFFECT_BANNERS[key], key === 'shrink' || key === 'reversed' || key === 'frozen' ? '#ff9aa8' : '#7dffb0');
+    const text = (this.session.isChallenge && CHALLENGE_BANNERS[key]) || EFFECT_BANNERS[key];
+    this.showBanner(text, key === 'shrink' || key === 'reversed' || key === 'frozen' ? '#ff9aa8' : '#7dffb0');
     const { x, y } = this.session.sack;
     if (key === 'frozen') {
       audio.play('freeze');
@@ -358,6 +370,7 @@ export class GameScene extends Phaser.Scene {
     const boom = this.add.text(x, y - 40, 'KABOOM!', textStyle(96, '#ffd34d', { stroke: '#8c1230', strokeThickness: 14 })).setOrigin(0.5).setDepth(70).setScale(0.2);
     this.tweens.add({ targets: boom, scale: 1, duration: 300, ease: 'Back.out' });
     this.tweens.add({ targets: boom, alpha: 0, y: y - 140, delay: 800, duration: 500, onComplete: () => boom.destroy() });
+    if (this.session.isChallenge) return;
     this.showBanner('Score reset to 0!', '#ff6070');
     this.scoreText.setColor('#ff6070');
     this.time.delayedCall(800, () => this.scoreText.setColor('#ffffff'));
@@ -480,12 +493,13 @@ export class GameScene extends Phaser.Scene {
 
     const top = this.hudTop;
     const bx = 82, bw = W - 82 - 40, by = top + 104;
-    const pct = Math.min(1, s.caught / s.goal);
+    // Levels fill the bar with catches; challenge mode fills it with time survived.
+    const pct = Math.min(1, s.isChallenge ? s.elapsed / (s.elapsed + s.timeLeft) : s.caught / s.goal);
     this.goalBar.clear();
     this.goalBar.fillStyle(0x16204f, 1).fillRoundedRect(bx, by, bw, 28, 14);
     if (pct > 0) this.goalBar.fillStyle(COLORS.green, 1).fillRoundedRect(bx, by, Math.max(28, bw * pct), 28, 14);
     this.goalBar.lineStyle(3, COLORS.gold, 1).strokeRoundedRect(bx, by, bw, 28, 14);
-    this.goalText.setText(`${Math.min(s.caught, s.goal)} / ${s.goal}`);
+    this.goalText.setText(s.isChallenge ? 'Dodge the coal!' : `${Math.min(s.caught, s.goal)} / ${s.goal}`);
 
     // active effects row
     const active = s.effects.list();
@@ -539,28 +553,32 @@ export class GameScene extends Phaser.Scene {
   private pauseGame(): void {
     if (this.ended || !this.scene.isActive()) return;
     this.scene.pause();
-    this.scene.launch('Pause', { level: this.params.level, forcedItemId: this.params.forcedItemId });
+    this.scene.launch('Pause', { ...this.params });
   }
 
   private endLevel(won: boolean): void {
     this.ended = true;
     const s = this.session;
+    const challenge = s.isChallenge;
     const finalScore = s.finalScore;
-    const stars = starsForScore(finalScore, s.goal, won);
-    const newHigh = saveManager.recordResult({ level: this.params.level, completed: won, score: finalScore, stars });
+    const stars = challenge ? 0 : starsForScore(finalScore, s.goal, won);
+    // Challenge runs have no score; they only unlock the next challenge level.
+    if (challenge && won) saveManager.recordChallengeWin(this.params.level);
+    const newHigh = !challenge && saveManager.recordResult({ level: this.params.level, completed: won, score: finalScore, stars });
 
     audio.play(won ? 'level_complete' : 'level_fail');
     if (won) {
       this.fx.confetti.explode(80, this.scale.width / 2, this.scale.height * 0.4);
       this.fx.sparkle.explode(40, this.session.sack.x, this.session.sack.y);
     }
-    const txt = this.add.text(this.scale.width / 2, this.scale.height * 0.42, won ? 'GOAL!' : "TIME'S UP!",
+    const message = challenge ? (won ? 'SURVIVED!' : 'COAL!') : (won ? 'GOAL!' : "TIME'S UP!");
+    const txt = this.add.text(this.scale.width / 2, this.scale.height * 0.42, message,
       textStyle(110, won ? '#ffd34d' : '#ff6070', { stroke: '#0b1033', strokeThickness: 16 })).setOrigin(0.5).setDepth(80).setScale(0.2);
     this.tweens.add({ targets: txt, scale: 1, duration: 450, ease: 'Back.out' });
 
     this.time.delayedCall(1500, () => {
       this.scene.start('Results', {
-        level: this.params.level, won, score: s.score, timeBonus: s.timeBonus, finalScore, stars,
+        level: this.params.level, mode: s.mode, survived: s.elapsed, won, score: s.score, timeBonus: s.timeBonus, finalScore, stars,
         caught: s.caught, goal: s.goal, newHigh, forcedItemId: this.params.forcedItemId,
       });
     });

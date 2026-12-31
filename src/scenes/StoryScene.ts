@@ -7,9 +7,9 @@ import { makeButton, makePanel } from '../ui/widgets';
 import { textStyle } from '../ui/theme';
 
 const PAGES = [
-  "KABOOM! Santa's Toy Factory just blew up, and toys are raining down all over the North Pole!",
-  'Christmas Eve is almost here. Help Santa save Christmas by catching the gifts in his sack before his delivery run.',
-  'Watch out for coal and other naughty surprises!',
+  "KABOOM! Santa's Toy Factory just exploded, and toys are raining down all over the North Pole!",
+  'Christmas Eve is almost here. Help Santa save Christmas by catching the gifts before his delivery run.',
+  'Watch out for naughty surprises!',
 ];
 
 /** Story intro: shown on first launch, replayable from the menu, skippable. */
